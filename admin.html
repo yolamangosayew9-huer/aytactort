@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aýtäç Admin | Professional Control Panel</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --gold: #D4AF37; 
+            --dark-bg: #0F0F0F; 
+            --card-bg: #1A1A1A;
+            --text-main: #E0E0E0;
+            --accent-red: #FF4B2B;
+            --accent-green: #28A745;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--dark-bg); 
+            color: var(--text-main); 
+            margin: 0; 
+            padding: 20px; 
+            display: none; /* Login tassyklanýança gizlin */
+        }
+
+        /* --- Navigation --- */
+        .top-nav { 
+            background: var(--card-bg); 
+            padding: 20px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-radius: 15px; 
+            border-left: 5px solid var(--gold);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 25px;
+        }
+
+        .btn-site { 
+            background: var(--gold); 
+            color: black; 
+            padding: 10px 20px; 
+            border-radius: 8px; 
+            font-weight: 800; 
+            text-decoration: none; 
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            transition: 0.3s;
+        }
+
+        /* --- Stats Section --- */
+        .stats-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 15px; 
+            margin-bottom: 25px; 
+        }
+
+        .stat-card { 
+            background: var(--card-bg); 
+            padding: 20px; 
+            border-radius: 15px; 
+            text-align: center; 
+            border-bottom: 3px solid var(--gold);
+        }
+
+        .stat-card b { font-size: 1.4rem; color: var(--gold); display: block; margin-top: 5px; }
+        .stat-card small { color: #888; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* --- Cards Area --- */
+        .card { 
+            background: var(--card-bg); 
+            padding: 25px; 
+            border-radius: 20px; 
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        h4 { margin: 0 0 20px 0; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; font-size: 1.1rem; }
+
+        /* --- Form Elements --- */
+        input, select, button { 
+            width: 100%; 
+            padding: 15px; 
+            margin-top: 10px; 
+            border-radius: 10px; 
+            border: 1px solid #333; 
+            background: #252525; 
+            color: white;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        .btn-add { background: var(--gold); color: black; border: none; font-weight: 800; cursor: pointer; margin-top: 20px; }
+        .btn-excel { background: var(--accent-green); color: white; border: none; font-weight: bold; cursor: pointer; }
+        
+        /* --- Top 3 List --- */
+        #top-3-list { background: #252525; padding: 15px; border-radius: 10px; border: 1px dashed var(--gold); margin-bottom: 15px; }
+        .top-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #333; }
+
+        /* --- Product Grid --- */
+        .tort-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 20px; }
+        .tort-card { background: #252525; border-radius: 15px; padding: 10px; position: relative; border: 1px solid #333; }
+        .tort-card img { width: 100%; height: 150px; object-fit: cover; border-radius: 12px; }
+        .badge { position: absolute; top: 15px; right: 15px; background: var(--accent-red); color: white; padding: 3px 8px; border-radius: 5px; font-size: 0.7rem; font-weight: bold; }
+        .del-btn { background: var(--accent-red); padding: 8px; border: none; cursor: pointer; margin-top: 10px; font-size: 0.8rem; font-weight: bold; }
+
+        .loading-text { color: var(--gold); font-weight: bold; display: none; text-align: center; margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+<div class="top-nav">
+    <h2 style="margin:0; font-weight: 800; letter-spacing: -1px;">AÝTÄÇ <span style="color:var(--gold)">ADMIN</span></h2>
+    <a href="/" class="btn-site">🏠 Saýta Geç</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card"><small>Şu gün</small><b id="s-day">0 TMT</b></div>
+    <div class="stat-card"><small>Şu aý</small><b id="s-month">0 TMT</b></div>
+    <div class="stat-card"><small>Şu ýyl</small><b id="s-year">0 TMT</b></div>
+</div>
+
+<div class="card">
+    <h4>🔥 Iň köp satylan Top 3</h4>
+    <div id="top-3-list">Hasaplanylýar...</div>
+    <button class="btn-excel" onclick="downloadExcel()">📊 EXCEL HASABATY ÝÜKLE</button>
+</div>
+
+<div class="card">
+    <h4>🎂 Täze Önüm Goş / Skidka</h4>
+    <p id="next-code" style="color:var(--gold); font-weight:bold; margin-bottom: 10px;">Indiki Kod: #...</p>
+    <input type="number" id="t_price" placeholder="Satuw bahasy (TMT)">
+    <input type="number" id="t_old" placeholder="Köne bahasy (Skidka üçin bolsa)">
+    <div style="margin-top:15px;">
+        <label style="font-size:0.8rem; color:#888;">Önüm suratyny saýlaň:</label>
+        <input type="file" id="t_file" accept="image/*">
+    </div>
+    <div id="status" class="loading-text">Baza ýüklenýär, garaşyň...</div>
+    <button id="add-btn" class="btn-add" onclick="addTort()">BAZA GOŞ</button>
+</div>
+
+<div class="card">
+    <h4>📦 Menýudaky Önümler</h4>
+    <div id="tort-list" class="tort-grid"></div>
+</div>
+
+<script>
+    // --- Howpsuzlyk ---
+    const pass = prompt("Admin paroly:");
+    if (pass === "gosayewic98") { 
+        document.body.style.display = "block"; 
+    } else { 
+        alert("Giriş gadagan!"); 
+        window.location.href = "https://google.com"; 
+    }
+
+    // --- Supabase Sazlamalary ---
+    const SB_URL = 'https://hddxxbduedytmmjvmzgi.supabase.co'; 
+    const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJIZiI6ImhkZHh4YmR1ZWR5dG1tanZtemdpIiewicm9sZSI6ImFub24iLCJpYXQiOjE3NzA0NTM3MzksImV4cCI6MjA4NjAyOTczOX0.MpEPzfH4IevEsR2I7MTTk3aBfoNdzgSXp1vJIX8FDI0';
+    const _supabase = supabase.createClient(SB_URL, SB_KEY);
+
+    async function init() {
+        await loadStats();
+        await loadTorts();
+        await getNextCode();
+    }
+
+    // --- Statistikalar we Top 3 Hasaplaýyş ---
+    async function loadStats() {
+        const { data: orders } = await _supabase.from('orders').select('*');
+        if(!orders) return;
+
+        let day=0, month=0, year=0, counts={};
+        const now = new Date();
+
+        orders.forEach(o => {
+            const d = new Date(o.created_at);
+            const amt = parseFloat(o.amount || 0);
+            
+            if(d.toDateString() === now.toDateString()) day += amt;
+            if(d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) month += amt;
+            if(d.getFullYear() === now.getFullYear()) year += amt;
+
+            if(o.tort_name) {
+                let lines = o.tort_name.split('\n');
+                lines.forEach(line => {
+                    if(line.includes('•')) {
+                        let name = line.split(' (')[0].replace('• ', '').trim();
+                        counts[name] = (counts[name] || 0) + 1;
+                    }
+                });
+            }
+        });
+
+        document.getElementById('s-day').innerText = day + " TMT";
+        document.getElementById('s-month').innerText = month + " TMT";
+        document.getElementById('s-year').innerText = year + " TMT";
+
+        let sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0,3);
+        document.getElementById('top-3-list').innerHTML = sorted.length > 0 
+            ? sorted.map((s,i) => `<div class="top-item"><span>${i+1}. ${s[0]}</span> <b>${s[1]} sargyt</b></div>`).join('')
+            : "Sargyt maglumaty tapylmady.";
+    }
+
+    // --- Excel (CSV) Hasabatyny Döretmek ---
+    async function downloadExcel() {
+        const { data: orders } = await _supabase.from('orders').select('*').order('created_at', {ascending:false});
+        let csv = "\ufeffSene,Musderi,Telefon,Sargyt,Jemi TMT\n";
+        orders.forEach(o => {
+            csv += `${new Date(o.created_at).toLocaleDateString()},${o.customer_name},${o.customer_phone},"${o.tort_name.replace(/\n/g, ' ')}",${o.amount}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `Aytac_Hasabat_${new Date().toLocaleDateString()}.csv`;
+        link.click();
+    }
+
+    // --- Kod Generasiýasy ---
+    async function getNextCode() {
+        const { data } = await _supabase.from('torts').select('name').order('id', {ascending:false}).limit(1);
+        let num = 101;
+        if(data && data.length > 0) {
+            let lastCode = data[0].name.replace('#','');
+            num = isNaN(parseInt(lastCode)) ? 101 : parseInt(lastCode) + 1;
+        }
+        document.getElementById('next-code').innerText = "Indiki Kod: #" + num;
+        return "#" + num;
+    }
+
+    // --- Täze Tort Goşmak ---
+    async function addTort() {
+        const p = document.getElementById('t_price').value;
+        const o = document.getElementById('t_old').value;
+        const fileInput = document.getElementById('t_file');
+        const status = document.getElementById('status');
+        const btn = document.getElementById('add-btn');
+
+        if(!p || fileInput.files.length === 0) return alert("Baha we Surat hökman!");
+
+        status.style.display = "block";
+        btn.disabled = true;
+
+        const file = fileInput.files[0];
+        const fileName = `${Date.now()}_${file.name}`;
+
+        // 1. Storage-e ýükle
+        const { data: upData, error: upErr } = await _supabase.storage.from('torts').upload(fileName, file);
+        if(upErr) { alert("Surat ýüklenmedi: " + upErr.message); status.style.display="none"; btn.disabled=false; return; }
+
+        // 2. Public URL al
+        const { data: urlData } = _supabase.storage.from('torts').getPublicUrl(fileName);
+        
+        // 3. Baza ýaz
+        const code = await getNextCode();
+        await _supabase.from('torts').insert([{ name: code, price: p, old_price: o || null, image: urlData.publicUrl }]);
+        
+        location.reload();
+    }
+
+    // --- Tortlary Listlemek ---
+    async function loadTorts() {
+        const { data } = await _supabase.from('torts').select('*').order('id', {ascending:false});
+        const list = document.getElementById('tort-list');
+        list.innerHTML = data.map(t => `
+            <div class="tort-card">
+                ${t.old_price ? `<div class="badge">SKIDKA</div>` : ''}
+                <img src="${t.image}">
+                <div style="padding-top:10px;">
+                    <b style="color:var(--gold); font-size:1.1rem;">${t.name}</b><br>
+                    <span style="font-size:0.9rem;">${t.price} TMT</span>
+                </div>
+                <button class="del-btn" onclick="del(${t.id}, '${t.image}')">POZMAK</button>
+            </div>
+        `).join('');
+    }
+
+    // --- Torty Pozmak ---
+    async function del(id, imgUrl) {
+        if(confirm("Bu önümi we suratyny ömürlik pozmak isleýärsiňizmi?")) {
+            const fileName = imgUrl.split('/').pop();
+            await _supabase.from('torts').delete().eq('id', id);
+            await _supabase.storage.from('torts').remove([fileName]);
+            location.reload();
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>
